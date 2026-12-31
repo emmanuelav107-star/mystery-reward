@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exclusive Early Access — Invite Only</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1b1f3b, #0d0f1a 70%);
+      color: #f5f7ff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      border-radius: 20px;
+      padding: 40px 32px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+      z-index: 2;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(99, 102, 241, 0.22);
+      color: #a5b4fc;
+      border: 1px solid rgba(165, 180, 252, 0.35);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: 2rem;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    p.subtitle {
+      color: #c7cde6;
+      font-size: 1rem;
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      padding: 15px 28px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+      text-decoration: none;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(99, 102, 241, 0.55);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      margin-top: 18px;
+      font-size: 0.92rem;
+      padding: 10px 18px;
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow: none;
+    }
+    .meta {
+      margin-top: 18px;
+      font-size: 0.82rem;
+      color: #939bc2;
+    }
+    .hidden { display: none; }
+    .video-wrap {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #000;
+      margin: 18px 0 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    .video-wrap iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      border: 0;
+    }
+    .timer {
+      font-variant-numeric: tabular-nums;
+      color: #fbbf24;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    canvas#confetti {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <!-- Bait Screen -->
+  <div class="card" id="bait-screen">
+    <span class="badge">Invite Only</span>
+    <h1>Your Exclusive Early Access Is Ready</h1>
+    <p class="subtitle">
+      You've been selected to preview the unreleased drop before everyone else.
+      Click below to claim your invite and unlock the private link.
+    </p>
+    <button class="btn" id="reveal-btn">Unlock Early Access &rarr;</button>
+    <div class="meta">Offer expires soon &bull; Verified link</div>
+  </div>
+
+  <!-- Rickroll Screen -->
+  <div class="card hidden" id="prank-screen">
+    <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(252, 211, 77, 0.4);">Gotcha!</span>
+    <h1>You Just Got Rickrolled!</h1>
+    <p class="subtitle" style="margin-bottom: 8px;">Never gonna give you up, never gonna let you down.</p>
+    <div class="video-wrap">
+      <iframe
+        id="rick-frame"
+        src=""
+        title="Rickroll Video"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    </div>
+    <div class="timer">Time spent getting Rickrolled: <span id="timer-display">0:00</span></div>
+    <button class="btn btn-secondary" id="reset-btn">Reset to Prank Someone Else</button>
+  </div>
+
+  <script>
+    const baitScreen = document.getElementById('bait-screen');
+    const prankScreen = document.getElementById('prank-screen');
+    const revealBtn = document.getElementById('reveal-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const rickFrame = document.getElementById('rick-frame');
+    const timerDisplay = document.getElementById('timer-display');
+
+    let timerInterval = null;
+    let seconds = 0;
+
+    // Confetti setup
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let pieces = [];
+    let animId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti() {
+      const colors = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#38bdf8', '#facc15'];
+      pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.5,
+        w: 6 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speed: 2 + Math.random() * 4,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.2
+      }));
+      if (animId) cancelAnimationFrame(animId);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach(p => {
+        p.y += p.speed;
+        p.angle += p.spin;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      pieces = pieces.filter(p => p.y < canvas.height + 30);
+      if (pieces.length > 0) {
+        animId = requestAnimationFrame(animateConfetti);
+      }
+    }
+
+    function formatTime(s) {
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    revealBtn.addEventListener('click', () => {
+      baitScreen.classList.add('hidden');
+      prankScreen.classList.remove('hidden');
+      rickFrame.src = 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0';
+      seconds = 0;
+      timerDisplay.textContent = '0:00';
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        seconds++;
+        timerDisplay.textContent = formatTime(seconds);
+      }, 1000);
+      launchConfetti();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      rickFrame.src = '';
+      if (timerInterval) clearInterval(timerInterval);
+      if (animId) cancelAnimationFrame(animId);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      prankScreen.classList.add('hidden');
+      baitScreen.classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
